@@ -3,7 +3,7 @@
 // /output/dossier.json with buildDossier from vendor/makefun-game.ts.
 // Fully deterministic: no timestamps, no randomness, same bytes every run.
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -21,8 +21,13 @@ if (!existsSync(shotsDir)) {
   throw new Error(`screenshots/ not found at ${shotsDir}`);
 }
 
-rmSync(outputDir, { recursive: true, force: true });
+// Never remove the output directory itself: in the grader /output is a
+// mount point owned by root and removing it fails with EACCES. Instead
+// ensure it exists and clear only its contents.
 mkdirSync(outputDir, { recursive: true });
+for (const child of readdirSync(outputDir)) {
+  rmSync(join(outputDir, child), { recursive: true, force: true });
+}
 cpSync(gameDir, join(outputDir, 'game'), { recursive: true });
 cpSync(shotsDir, join(outputDir, 'screenshots'), { recursive: true });
 
